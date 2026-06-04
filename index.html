@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>次元动漫 - B站风格追番站</title>
+<meta name="referrer" content="no-referrer" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+* {
+    margin:0; padding:0; box-sizing:border-box;
+    font-family: "Microsoft YaHei", sans-serif;
+}
+body {
+    background: #f4f4f5;
+}
+.header {
+    width:100%; height:60px; background:#fb7299;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 15px; position:fixed; top:0; z-index:999;
+}
+.logo {
+    color:#fff; font-size:20px; font-weight:bold;
+}
+.follow-entry {
+    background: #fff;
+    color: #fb7299;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    margin-right: 8px;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+.follow-entry:hover {
+    background:#fef0f6;
+}
+.search-wrap{
+    width:300px; height:36px; background:#fff; border-radius:18px;
+    display:flex; overflow:hidden; border:2px solid #ffffff;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+.search-input{
+    flex:1; border:none; outline:none; padding:0 15px; font-size:14px; color:#333;
+}
+.search-input::placeholder { color:#999; font-size:13px; }
+.search-btn{
+    width:70px; height:100%; border:none; background:#ff4d64; color:#fff;
+    cursor:pointer; font-size:14px; font-weight:bold; transition:0.2s;
+}
+.search-btn:hover { background:#ff3355; }
+.user-area { color:#fff; font-size:14px; display:flex; align-items:center; gap:8px; }
+.logout-btn { background:#ff4d64; color:#fff; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:13px; }
+.login-btn{ background:#ff4d64; border:none; color:#fff; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:13px; }
+.container { max-width:1400px; margin:70px auto 0; padding:15px; display:grid; grid-template-columns:200px 1fr 280px; gap:15px; }
+.left-menu { background:#fff; border-radius:12px; padding:15px; position:sticky; top:80px; }
+.menu-title { font-size:15px; color:#fb7299; margin-bottom:12px; font-weight:bold; }
+.menu-item { padding:8px 10px; border-radius:8px; margin:4px 0; cursor:pointer; transition:0.2s; font-size:14px; }
+.menu-item:hover { background:#f8eaf1; color:#fb7299; }
+.menu-item.active { background:#fb7299; color:#fff; }
+.main-content { background:#fff; border-radius:12px; padding:20px; }
+.section-title { font-size:18px; color:#fb7299; margin-bottom:18px; font-weight:bold; }
+.anime-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap:15px; }
+.anime-card { background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.08); transition:0.3s; cursor:pointer; position:relative; }
+.anime-card:hover { transform:translateY(-3px); box-shadow:0 6px 16px rgba(251,114,153,0.15); }
+.anime-cover { width:100%; height:210px; object-fit:cover; background:#f0f0; display:block; referrerpolicy: no-referrer; }
+.anime-info { padding:10px; }
+.anime-name { font-size:13px; font-weight:bold; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.anime-ep { font-size:11px; color:#999; }
+.star-btn{ position:absolute; bottom:8px; right:8px; font-size:22px; background:none; border:none; cursor:pointer; z-index:10; }
+.star-empty{color:#cccccc;} .star-fill{color:#ffcc00;}
+.right-rank { background:#fff; border-radius:12px; padding:15px; position:sticky; top:80px; }
+.rank-item { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f0f0f0; }
+.rank-num { width:22px; height:22px; background:#fb7299; color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold; }
+.rank-name { flex:1; font-size:12px; }
+.rank-score { color:#fb7299; font-weight:bold; font-size:12px; }
+.back-to-top { width:45px; height:45px; background:#fb7299; color:#fff; border-radius:50%; position:fixed; bottom:20px; right:20px; display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; box-shadow:0 4px 12px rgba(251,114,153,0.3); opacity:0; visibility:hidden; }
+.back-to-top.show { opacity:1; visibility:visible; }
+.back-to-top:hover { background:#ff4d64; transform:translateY(-2px); }
+.fav-mask{ display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; }
+.fav-box{ width:90%; max-width:800px; background:#fff; margin:60px auto; padding:20px; border-radius:12px; }
+.fav-title{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; font-size:18px; color:#fb7299; font-weight:bold; }
+.close-fav{ font-size:24px; cursor:pointer; color:#666; }
+.fav-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; max-height:65vh; overflow-y:auto; }
+.fav-item img{width:100%;height:180px;object-fit:cover;border-radius:8px; cursor:pointer;}
+.fav-name{font-size:13px;margin-top:5px;text-align:center;}
+.tip{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); padding:14px 28px; border-radius:12px; font-size:16px; font-weight:bold; color:#fff; z-index:99999; opacity:0; transition:0.3s; pointer-events:none; }
+.tip-success{background:rgba(76,175,80,0.9);box-shadow:0 4px 16px rgba(76,175,80,0.4);}
+.tip-cancel{background:rgba(108,117,125,0.9);box-shadow:0 4px 16px rgba(108,117,125,0.4);}
+
+/* ====================== 响应式样式 ====================== */
+/* 平板端 (768px - 1199px) */
+@media screen and (max-width: 1199px) {
+    .container {
+        grid-template-columns: 180px 1fr;
+    }
+    .right-rank {
+        display: none;
+    }
+    .search-wrap {
+        width: 250px;
+    }
+}
+
+/* 手机端 (小于768px) */
+@media screen and (max-width: 767px) {
+    .header {
+        height: 56px;
+        padding: 0 10px;
+        flex-wrap: wrap;
+    }
+    .logo {
+        font-size: 18px;
+    }
+    .follow-entry {
+        padding: 5px 8px;
+        font-size: 12px;
+        margin-right: 5px;
+    }
+    .search-wrap {
+        width: 100%;
+        height: 34px;
+        margin: 10px 0;
+        order: 3;
+    }
+    .user-area {
+        font-size: 13px;
+        gap: 5px;
+    }
+    .logout-btn, .login-btn {
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+    .container {
+        grid-template-columns: 1fr;
+        margin-top: 110px;
+        padding: 10px;
+    }
+    .left-menu {
+        position: static;
+        overflow-x: auto;
+        white-space: nowrap;
+        padding: 10px;
+        margin-bottom: 15px;
+    }
+    .menu-title {
+        display: none;
+    }
+    .menu-item {
+        display: inline-block;
+        margin: 0 5px;
+        padding: 6px 12px;
+    }
+    .main-content {
+        padding: 15px;
+    }
+    .section-title {
+        font-size: 16px;
+        margin-bottom: 15px;
+    }
+    .anime-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+    }
+    .anime-cover {
+        height: 190px;
+    }
+    .fav-box {
+        width: 95%;
+        margin: 50px auto;
+        padding: 15px;
+    }
+    .fav-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+    }
+    .fav-item img {
+        height: 160px;
+    }
+    .back-to-top {
+        width: 40px;
+        height: 40px;
+        bottom: 15px;
+        right: 15px;
+        font-size: 16px;
+    }
+}
+
+/* 小屏手机 (小于480px) */
+@media screen and (max-width: 479px) {
+    .anime-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .anime-cover {
+        height: 180px;
+    }
+}
+</style>
+</head>
+<body>
+<div class="header">
+    <div class="logo">次元动漫</div>
+    <button class="follow-entry" id="showFollow">我的追番</button>
+    <div class="search-wrap">
+        <input class="search-input" id="searchVal" placeholder="搜索番剧、动漫名称...">
+        <button class="search-btn" onclick="searchAnime()">搜索</button>
+    </div>
+    <div class="user-area">
+        <span id="userName"></span>
+        <button id="adminBtn" style="display:none;background:#fff;color:#fb7299;border:none;padding:5px 8px;border-radius:4px;cursor:pointer;margin-right:5px;font-size:12px" onclick="location.href='/admin'">管理后台</button>
+        <a href="/logout"><button class="logout-btn" id="logoutBtn">退出</button></a>
+        <div id="loginWrap">
+            <button class="login-btn" onclick="location.href='/login'">登录/注册</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="left-menu">
+        <div class="menu-title">📁 全部分类</div>
+        <div class="menu-item active" data-category="all">热门新番</div>
+        <div class="menu-item" data-category="love">校园恋爱</div>
+        <div class="menu-item" data-category="fate">Fate系列</div>
+        <div class="menu-item" data-category="eva">机甲科幻</div>
+        <div class="menu-item" data-category="power">异能热血</div>
+        <div class="menu-item" data-category="cure">治愈萌系</div>
+        <div class="menu-item" data-category="suspense">悬疑奇幻</div>
+    </div>
+
+    <div class="main-content">
+        <div class="section-title">🔥 B站番剧热播榜</div>
+        <div class="anime-grid" id="animeBox">
+            {% for aid, info in anime_list %}
+            <div class="anime-card" data-name="{{info.name}}" data-category="{{info.category}}" data-id="{{aid}}" onclick="location.href='/detail/{{aid}}'">
+                <img class="anime-cover" src="{{info.img}}">
+                <div class="anime-info">
+                    <div class="anime-name">{{info.name}}</div>
+                    <div class="anime-ep">B站 · 正版番剧</div>
+                </div>
+                <button type="button" class="star-btn star-empty" data-aid="{{aid}}" onclick="collect(event, this)">☆</button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="right-rank">
+        <div class="menu-title">🏆 B站热播榜</div>
+        <div class="rank-item"><div class="rank-num">1</div><div class="rank-name">魔法禁书目录</div><div class="rank-score">9.9</div></div>
+        <div class="rank-item"><div class="rank-num">2</div><div class="rank-name">EVA 新世纪福音战士</div><div class="rank-score">9.8</div></div>
+        <div class="rank-item"><div class="rank-num">3</div><div class="rank-name">Fate/stay night</div><div class="rank-score">9.7</div></div>
+        <div class="rank-item"><div class="rank-num">4</div><div class="rank-name">Fate/Zero</div><div class="rank-score">9.7</div></div>
+        <div class="rank-item"><div class="rank-num">5</div><div class="rank-name">路人女主的养成方法</div><div class="rank-score">9.6</div></div>
+        <div class="rank-item"><div class="rank-num">6</div><div class="rank-name">魔法少女小圆</div><div class="rank-score">9.5</div></div>
+        <div class="rank-item"><div class="rank-num">7</div><div class="rank-name">龙王的工作！</div><div class="rank-score">9.4</div></div>
+        <div class="rank-item"><div class="rank-num">8</div><div class="rank-name">玉子市场</div><div class="rank-score">9.3</div></div>
+        <div class="rank-item"><div class="rank-num">9</div><div class="rank-name">龙与虎</div><div class="rank-score">9.2</div></div>
+        <div class="rank-item"><div class="rank-num">10</div><div class="rank-name">终结的炽天使</div><div class="rank-score">9.1</div></div>
+    </div>
+</div>
+
+<!-- 我的追番弹窗 -->
+<div class="fav-mask" id="favMask">
+    <div class="fav-box">
+        <div class="fav-title"><span>我的追番列表</span><span class="close-fav" onclick="closeFav()">×</span></div>
+        <div class="fav-grid" id="favContent"></div>
+    </div>
+</div>
+
+<!-- 提示框 -->
+<div class="tip" id="tip"></div>
+<div class="back-to-top" id="backToTop">↑</div>
+
+<script>
+let loginUser = "{{login_user}}";
+const userNameEl = document.getElementById('userName');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginBox = document.getElementById('loginWrap');
+const tipDom = document.getElementById('tip');
+
+if(loginUser){
+    userNameEl.innerText = "欢迎，"+loginUser;
+    logoutBtn.style.display = "inline-block";
+    loginBox.style.display = "none";
+
+    {% if session.get('role', 0) == 1 %}
+    document.getElementById('adminBtn').style.display = "inline-block";
+    {% endif %}
+}else{
+    logoutBtn.style.display = "none";
+}
+
+// 提示框
+function showTip(text, type='success'){
+    tipDom.className = `tip tip-${type}`;
+    tipDom.innerText = text;
+    tipDom.style.opacity = "1";
+    setTimeout(()=>{tipDom.style.opacity="0"},2000);
+}
+
+// 收藏（绝对不跳转）
+async function collect(event, btn){
+    event.stopPropagation();
+    event.preventDefault();
+    const aid = btn.dataset.aid;
+    if(!loginUser){ location.href="/login"; return; }
+    let res = await fetch("/follow",{
+        method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"animeid="+aid
+    });
+    let ret = await res.text();
+    if(ret=="add"){
+        btn.classList.replace('star-empty','star-fill'); btn.innerText="★"; showTip("收藏成功");
+    }else if(ret=="del"){
+        btn.classList.replace('star-fill','star-empty'); btn.innerText="☆"; showTip("取消收藏", "cancel");
+    }
+}
+
+// 打开我的追番（点击图片跳转B站）
+document.getElementById('showFollow').onclick = async function(){
+    if(!loginUser){ location="/login"; return; }
+    let res = await fetch("/get_fav");
+    let data = await res.json();
+    let html = "";
+    if(data.data.length==0){
+        html="<p style='text-align:center;padding:30px;color:#999'>暂无收藏番剧</p>";
+    }else{
+        data.data.forEach(item=>{
+            html += `<div class="fav-item"><img src="${item.img}" onclick="location.href='/detail/${item.aid}'"><div class="fav-name">${item.name}</div></div>`;
+        })
+    }
+    document.getElementById("favContent").innerHTML = html;
+    document.getElementById("favMask").style.display="block";
+}
+
+// 页面加载自动同步收藏状态，显示黄色星星
+window.onload = async function(){
+    if(loginUser){
+        let res = await fetch("/get_fav");
+        let data = await res.json();
+        // 提取已收藏动漫ID
+        let favAids = data.data.map(item=>item.aid);
+        // 自动点亮黄色星星
+        document.querySelectorAll('.star-btn').forEach(btn=>{
+            if(favAids.includes(btn.dataset.aid)){
+                btn.classList.replace('star-empty','star-fill');
+                btn.innerText="★";
+            }
+        })
+    }
+}
+
+function closeFav(){ document.getElementById("favMask").style.display="none"; }
+
+// 搜索
+function searchAnime(){
+    let key = document.getElementById('searchVal').value.trim().toLowerCase();
+    document.querySelectorAll('.anime-card').forEach(item=>{
+        item.style.display = item.dataset.name.toLowerCase().includes(key) ? 'block' : 'none';
+    })
+}
+document.getElementById('searchVal').addEventListener('keyup',e=>{ if(e.key === 'Enter') searchAnime(); })
+
+// 分类筛选
+const menuItems = document.querySelectorAll('.menu-item');
+const animeCards = document.querySelectorAll('.anime-card');
+menuItems.forEach(item=>{
+    item.onclick = function(){
+        menuItems.forEach(i=>i.classList.remove('active'));
+        this.classList.add('active');
+        let type = this.dataset.category;
+        animeCards.forEach(c=>{ c.style.display = type=='all'||c.dataset.category==type?'block':'none'; })
+    }
+})
+
+// 回到顶部
+window.onscroll = function(){
+    if(window.scrollY>500) backToTop.classList.add('show');
+    else backToTop.classList.remove('show');
+}
+backToTop.onclick = ()=>window.scrollTo({top:0,behavior:'smooth'});
+</script>
+</body>
+</html>

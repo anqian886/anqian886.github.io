@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>账号登录</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei"}
+body{background:#1a1d29;display:flex;justify-content:center;align-items:center;height:100vh}
+.auth-box{width:380px;background:#23273a;padding:40px;border-radius:16px;position:relative;color:#fff}
+.close{position:absolute;right:20px;top:20px;font-size:22px;cursor:pointer;color:#aaa}
+.title{text-align:center;font-size:24px;margin-bottom:20px;background:linear-gradient(90deg,#ffacc7,#9196ff);-webkit-background-clip:text;color:transparent}
+input{width:100%;padding:12px;margin:8px 0;background:#2d324a;border:none;border-radius:8px;color:#fff;outline:none}
+.tip{color:#ff6b9d;font-size:13px;margin-bottom:10px;height:16px;text-align:center}
+.blue-btn{flex:1;padding:12px;border:none;border-radius:8px;background:#9196ff;color:#fff;font-family:KaiTi;cursor:pointer;width:100%}
+.full-btn{width:100%;padding:12px;background:#9196ff;color:#fff;border:none;border-radius:8px;font-family:KaiTi;cursor:margin-top:10px}
+.link{text-align:center;margin-top:20px;font-size:14px}
+a{color:#ffacc7;text-decoration:none}
+.panel{display:none}
+.panel.active{display:block}
+</style>
+</head>
+<body>
+<div class="auth-box">
+    <div class="close" onclick="location.href='/'">✕</div>
+    <div id="loginPanel" class="panel active">
+        <form action="/login" method="post">
+            <div class="title">登录</div>
+            <input type="text" name="username" placeholder="用户名" required>
+            <input type="password" name="password" required placeholder="密码">
+            <button class="blue-btn" type="submit">登录</button>
+        </form>
+        <div class="link"><a href="javascript:show('register')">去注册</a></div>
+    </div>
+    <div id="registerPanel" class="panel">
+        <form action="/register" method="post">
+            <div class="title">注册</div>
+            <input type="text" name="username" placeholder="用户名" required>
+            <input type="password" placeholder="密码" name="password" required>
+            <button class="full-btn" type="submit">完成注册</button>
+        </form>
+        <div class="link"><a href="javascript:show('login')">已有账号</a></div>
+    </div>
+</div>
+<script>
+function show(t){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(t+'Panel').classList.add('active');
+}
+</script>
+</body>
+</html>

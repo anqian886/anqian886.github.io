@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>管理员后台 - 次元动漫</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* {margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei"}
+body{background:#f4f4f5}
+.header{width:100%;height:60px;background:#fb7299;display:flex;align-items:center;justify-content:space-between;padding:0 25px}
+.logo{color:#fff;font-size:24px;font-weight:bold}
+.user-area{color:#fff;display:flex;align-items:center;gap:15px}
+.back-btn{background:#fff;color:#fb7299;border:none;padding:8px 16px;border-radius:6px;cursor:pointer}
+.container{max-width:1200px;margin:30px auto;padding:20px}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+.tab-btn{padding:10px 20px;background:#fff;border:none;border-radius:8px;cursor:pointer;font-size:16px}
+.tab-btn.active{background:#fb7299;color:#fff}
+.panel{background:#fff;border-radius:12px;padding:25px;display:none}
+.panel.active{display:block}
+.table{width:100%;border-collapse:collapse;margin-top:20px}
+.table th,.table td{padding:12px;text-align:left;border-bottom:1px solid #f0f0f0}
+.table th{background:#f8f8f8;color:#333}
+.delete-btn{background:#ff4d64;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer}
+.add-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:15px;margin-bottom:20px}
+.add-form input{padding:10px;border:1px solid #ddd;border-radius:6px;outline:none}
+.add-btn{background:#4CAF50;color:#fff;border:none;padding:10px 20px;border-radius:6px;cursor:pointer}
+.tip{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 32px;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;z-index:99999;opacity:0;transition:0.3s}
+.tip-success{background:rgba(76,175,80,0.9)}
+.tip-error{background:rgba(244,67,54,0.9)}
+</style>
+</head>
+<body>
+<div class="header">
+    <div class="logo">次元动漫 - 管理员后台</div>
+    <div class="user-area">
+        <span>欢迎，管理员 {{login_user}}</span>
+        <button class="back-btn" onclick="location.href='/'">返回首页</button>
+        <button class="back-btn" onclick="location.href='/logout'">退出登录</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showPanel('users')">用户管理</button>
+        <button class="tab-btn" onclick="showPanel('animes')">动漫管理</button>
+    </div>
+
+    <!-- 用户管理面板 -->
+    <div id="users-panel" class="panel active">
+        <h3>所有用户</h3>
+        <table class="table">
+            <thead>
+                <tr><th>ID</th><th>用户名</th><th>角色</th><th>操作</th></tr>
+            </thead>
+            <tbody id="user-list"></tbody>
+        </table>
+    </div>
+
+    <!-- 动漫管理面板 -->
+    <div id="animes-panel" class="panel">
+        <h3>添加新动漫</h3>
+        <div class="add-form">
+            <input type="text" id="aid" placeholder="动漫ID（如anime24）" required>
+            <input type="text" id="anime-name" placeholder="动漫名称" required>
+            <input type="text" id="anime-img" placeholder="封面图片链接" required>
+            <select id="anime-category">
+                <option value="all">热门新番</option>
+                <option value="love">校园日常恋爱</option>
+                <option value="fate">奇幻战斗Fate系列</option>
+                <option value="eva">科幻机甲/EVA</option>
+                <option value="power">异能热血</option>
+                <option value="cure">治愈萌系日常</option>
+                <option value="suspense">悬疑奇幻</option>
+            </select>
+            <button class="add-btn" onclick="addAnime()">添加</button>
+        </div>
+        <h3>所有动漫</h3>
+        <table class="table">
+            <thead>
+                <tr><th>ID</th><th>名称</th><th>分类</th><th>操作</th></tr>
+            </thead>
+            <tbody id="anime-list"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const tipDom = document.getElementById('tip');
+
+function showTip(text, type='success'){
+    tipDom.className = `tip tip-${type}`;
+    tipDom.innerText = text;
+    tipDom.style.opacity = "1";
+    setTimeout(()=>{tipDom.style.opacity="0"},2000);
+}
+
+function showPanel(name){
+    document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(panel=>panel.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById(name+'-panel').classList.add('active');
+    if(name == 'users') loadUsers();
+    if(name == 'animes') loadAnimes();
+}
+
+// 加载用户列表
+async function loadUsers(){
+    let res = await fetch('/admin/users');
+    let data = await res.json();
+    let html = "";
+    data.data.forEach(user=>{
+        let role = user.role == 1 ? '管理员' : '普通用户';
+        html += `<tr>
+            <td>${user.id}</td>
+            <td>${user.username}</td>
+            <td>${role}</td>
+            <td><button class="delete-btn" onclick="deleteUser(${user.id})" ${user.role==1?'disabled':''}>删除</button></td>
+        </tr>`;
+    })
+    document.getElementById('user-list').innerHTML = html;
+}
+
+// 删除用户
+async function deleteUser(id){
+    if(!confirm('确定要删除这个用户吗？')) return;
+    let res = await fetch('/admin/delete_user',{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"user_id="+id
+    });
+    let ret = await res.text();
+    if(ret == "ok"){
+        showTip("删除成功");
+        loadUsers();
+    }else{
+        showTip(ret, "error");
+    }
+}
+
+// 加载动漫列表
+async function loadAnimes(){
+    let res = await fetch('/admin/animes');
+    let data = await res.json();
+    let html = "";
+    data.data.forEach(anime=>{
+        html += `<tr>
+            <td>${anime.aid}</td>
+            <td>${anime.name}</td>
+            <td>${anime.category}</td>
+            <td><button class="delete-btn" onclick="deleteAnime('${anime.aid}')">删除</button></td>
+        </tr>`;
+    })
+    document.getElementById('anime-list').innerHTML = html;
+}
+
+// 添加动漫
+async function addAnime(){
+    let aid = document.getElementById('aid').value.trim();
+    let name = document.getElementById('anime-name').value.trim();
+    let img = document.getElementById('anime-img').value.trim();
+    let category = document.getElementById('anime-category').value;
+
+    if(!aid || !name || !img){
+        showTip("请填写完整信息", "error");
+        return;
+    }
+
+    let res = await fetch('/admin/add_anime',{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:`aid=${aid}&name=${name}&img=${img}&category=${category}`
+    });
+    let ret = await res.text();
+    if(ret == "ok"){
+        showTip("添加成功");
+        document.getElementById('aid').value = "";
+        document.getElementById('anime-name').value = "";
+        document.getElementById('anime-img').value = "";
+        loadAnimes();
+    }else{
+        showTip(ret, "error");
+    }
+}
+
+// 删除动漫
+async function deleteAnime(aid){
+    if(!confirm('确定要删除这个动漫吗？')) return;
+    let res = await fetch('/admin/delete_anime',{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"aid="+aid
+    });
+    await res.text();
+    showTip("删除成功");
+    loadAnimes();
+}
+
+// 页面加载自动加载用户列表
+window.onload = loadUsers;
+</script>
+</body>
+</html>
